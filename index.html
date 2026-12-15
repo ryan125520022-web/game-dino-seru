@@ -2,9 +2,9 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Dino Shooter 3D</title>
-<style>html,body{margin:0;height:100%;background:#000}body{display:flex;align-items:center;justify-content:center;overflow:hidden}</style>
+<style>html,body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;margin:0;height:100%;background:#000}body{display:flex;align-items:center;justify-content:center;overflow:hidden}</style>
 </head>
 <body>
 <style>
@@ -110,7 +110,7 @@ function boot(){
   window.addEventListener('resize',resize);
   const fsBtn=document.createElement('button');
   fsBtn.textContent='⛶ Layar penuh (F)';
-  fsBtn.style.cssText='position:absolute;top:8px;left:12px;z-index:30;padding:6px 10px;font:13px monospace;color:#fff;background:rgba(0,0,0,.5);border:0;border-radius:6px;cursor:pointer';
+  fsBtn.style.cssText='position:absolute;top:max(8px,env(safe-area-inset-top));left:12px;z-index:30;padding:6px 10px;font:13px monospace;color:#fff;background:rgba(0,0,0,.5);border:0;border-radius:6px;cursor:pointer';
   wrap.appendChild(fsBtn);
   function toggleFS(){
     const d=document,el=d.documentElement;
@@ -302,6 +302,28 @@ function boot(){
   }
   function begin(){started=true;msg.innerHTML='';}
   wrap.focus();
+  // kontrol sentuh (HP): tombol memicu event keyboard yang sama
+  const touchUI=document.createElement('div');
+  touchUI.style.cssText='position:absolute;inset:0;z-index:25;pointer-events:none;display:none';
+  const TS='position:absolute;pointer-events:auto;border:2px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(0,0,0,.38);color:#fff;font:bold 15px sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;touch-action:none;';
+  function tbtn(label,code,css,hold){
+    const b=document.createElement('div');b.textContent=label;b.style.cssText=TS+css;
+    let iv=null;
+    const fire=()=>window.dispatchEvent(new KeyboardEvent('keydown',{code}));
+    const down=e=>{e.preventDefault();e.stopPropagation();b.style.background='rgba(255,255,255,.35)';fire();if(hold)iv=setInterval(fire,110);};
+    const up=e=>{e.preventDefault();b.style.background='rgba(0,0,0,.38)';clearInterval(iv);};
+    b.addEventListener('touchstart',down,{passive:false});
+    ['touchend','touchcancel'].forEach(n=>b.addEventListener(n,up,{passive:false}));
+    touchUI.appendChild(b);
+  }
+  const SZ='width:clamp(62px,17vmin,96px);height:clamp(62px,17vmin,96px);bottom:max(16px,env(safe-area-inset-bottom));';
+  tbtn('◀','ArrowLeft',SZ+'left:max(16px,env(safe-area-inset-left));');
+  tbtn('▶','ArrowRight',SZ+'left:calc(max(16px,env(safe-area-inset-left)) + clamp(62px,17vmin,96px) + 14px);');
+  tbtn('LOMPAT','Space',SZ+'right:calc(max(16px,env(safe-area-inset-right)) + clamp(62px,17vmin,96px) + 14px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 34px);');
+  tbtn('TEMBAK','KeyX',SZ+'right:max(16px,env(safe-area-inset-right));background:rgba(200,30,30,.45);',true);
+  tbtn('R','KeyR','right:max(16px,env(safe-area-inset-right));top:48px;width:44px;height:44px;');
+  wrap.appendChild(touchUI);
+  if(matchMedia('(pointer:coarse)').matches||'ontouchstart' in window)touchUI.style.display='block';
   window.addEventListener('keydown',e=>{
     const k=e.code;if(k==='KeyF')return;AC();
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
@@ -373,7 +395,7 @@ function boot(){
         over=true;hi=Math.max(hi,Math.floor(score));
         dinoMat.color.set(0xd32f2f);burst(dino.position,0xd32f2f,18);
         msg.innerHTML='';showScare(2.2);scream(2.2,1);
-        overTO=setTimeout(()=>{hideScare();canRestart=true;msg.innerHTML='G A M E &nbsp; O V E R<br><span style="font-size:15px">Tekan R atau klik untuk main lagi</span>';},2300);
+        overTO=setTimeout(()=>{hideScare();canRestart=true;msg.innerHTML='G A M E &nbsp; O V E R<br><span style="font-size:15px">Tekan R, atau ketuk layar untuk main lagi</span>';},2300);
       }
     }
     cacti=cacti.filter(c=>{if(c.position.z>12){scene.remove(c);return false;}return true;});
@@ -386,7 +408,7 @@ function boot(){
     renderer.render(scene,cam);
     requestAnimationFrame(loop);
   }
-  msg.innerHTML='🦖 DINO SHOOTER 3D<br><span style="font-size:15px">Klik area game, lalu tekan tombol apa saja untuk mulai<br>⚠️ Ada jumpscare + teriakan keras. Kecilkan volume dulu!</span>';
+  msg.innerHTML='🦖 DINO SHOOTER 3D<br><span style="font-size:15px">Ketuk layar (atau tekan tombol apa saja) untuk mulai<br>⚠️ Ada jumpscare + teriakan keras. Kecilkan volume dulu!</span>';
   requestAnimationFrame(loop);
 }
 if(window.THREE){boot();}else{
